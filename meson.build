@@ -40,7 +40,6 @@ linux_headless = get_option('linux-headless')
 build_lv2 = get_option('build-lv2')
 build_vst2 = get_option('build-vst2') and not linux_headless
 build_vst3 = get_option('build-vst3') and not linux_headless
-build_juce60_only = get_option('build-juce60-only')
 build_universal = get_option('build-universal')
 optimizations = get_option('optimizations') and buildtype != 'debug'
 lto_optimizations = get_option('lto-optimizations') and buildtype != 'debug' and not os_windows
