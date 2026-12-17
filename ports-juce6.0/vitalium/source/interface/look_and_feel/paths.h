@@ -34,14 +34,14 @@ class Paths {
     }
 
     static Path unfaLogoBg() {
-      Path path = fromSvgData((const void*)BinaryData::vitaliumunfabg_svg, BinaryData::vitaliumunfabg_svgSize);
+      Path path = fromSvgData((const void*)BinaryData::revitaliumunfabg_svg, BinaryData::revitaliumunfabg_svgSize);
       path.addLineSegment(Line<float>(0.0f, 0.0f, 0.0f, 0.0f), 0.2f);
       path.addLineSegment(Line<float>(kLogoWidth, kLogoWidth, kLogoWidth, kLogoWidth), 0.2f);
       return path;
     }
 
     static Path unfaLogoFg() {
-      Path path = fromSvgData((const void*)BinaryData::vitaliumunfafg_svg, BinaryData::vitaliumunfafg_svgSize);
+      Path path = fromSvgData((const void*)BinaryData::revitaliumunfafg_svg, BinaryData::revitaliumunfafg_svgSize);
       path.addLineSegment(Line<float>(0.0f, 0.0f, 0.0f, 0.0f), 0.2f);
       path.addLineSegment(Line<float>(kLogoWidth, kLogoWidth, kLogoWidth, kLogoWidth), 0.2f);
       return path;

@@ -2,11 +2,11 @@
 
 if linux_headless
     plugins = [
-        'vitalium',
+        'revitalium',
     ]
 else
     plugins = [
-        'vitalium',
+        'revitalium',
     ]
 endif
 

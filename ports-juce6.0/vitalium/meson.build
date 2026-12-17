@@ -67,7 +67,7 @@ else
     ])
 endif
 
-plugin_name = 'vitalium'
+plugin_name = 'revitalium'
 plugin_uses_opengl = true
 
 ###############################################################################

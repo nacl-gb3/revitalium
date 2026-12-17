@@ -117,10 +117,10 @@ namespace BinaryData
     extern const char*  default_vitalskin;
     const int           default_vitalskinSize = 12912;
 
-    extern const char*  vitaliumunfabg_svg;
-    const int           vitaliumunfabg_svgSize = 1051;
+    extern const char*  revitaliumunfabg_svg;
+    const int           revitaliumunfabg_svgSize = 1051;
 
-    extern const char*  vitaliumunfafg_svg;
-    const int           vitaliumunfafg_svgSize = 540;
+    extern const char*  revitaliumunfafg_svg;
+    const int           revitaliumunfafg_svgSize = 540;
 
 }
