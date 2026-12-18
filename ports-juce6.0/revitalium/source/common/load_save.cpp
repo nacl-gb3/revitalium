@@ -15,10 +15,10 @@
  */
 
 #include "load_save.h"
-#include "modulation_connection_processor.h"
-#include "sound_engine.h"
 #include "midi_manager.h"
+#include "modulation_connection_processor.h"
 #include "sample_source.h"
+#include "sound_engine.h"
 #include "synth_base.h"
 #include "synth_constants.h"
 #include "synth_oscillator.h"
@@ -27,24 +27,24 @@
 #define STRINGIFY(x) QUOTE(x)
 
 namespace {
-  const std::string kLinuxUserDataDirectory = "~/.local/share/revitalium/";
-  const std::string kAvailablePacksFile = "available_packs.json";
-  const std::string kInstalledPacksFile = "packs.json";
+const std::string kLinuxUserDataDirectory = "~/.local/share/revitalium/";
+const std::string kAvailablePacksFile = "available_packs.json";
+const std::string kInstalledPacksFile = "packs.json";
 
-  Time getBuildTime() {
-    StringArray date_tokens;
-    date_tokens.addTokens(STRINGIFY(BUILD_DATE), true);
-    if (date_tokens.size() != 5)
-      return Time::getCompilationDate();
+Time getBuildTime() {
+  StringArray date_tokens;
+  date_tokens.addTokens(STRINGIFY(BUILD_DATE), true);
+  if (date_tokens.size() != 5)
+    return Time::getCompilationDate();
 
-    int year = date_tokens[0].getIntValue();
-    int month = date_tokens[1].getIntValue() - 1;
-    int day = date_tokens[2].getIntValue();
-    int hour = date_tokens[3].getIntValue();
-    int minute = date_tokens[4].getIntValue();
+  int year = date_tokens[0].getIntValue();
+  int month = date_tokens[1].getIntValue() - 1;
+  int day = date_tokens[2].getIntValue();
+  int hour = date_tokens[3].getIntValue();
+  int minute = date_tokens[4].getIntValue();
 
-    return Time(year, month, day, hour, minute);
-  }
+  return Time(year, month, day, hour, minute);
+}
 } // namespace
 
 const std::string LoadSave::kUserDirectoryName = "User";
@@ -54,10 +54,11 @@ const std::string LoadSave::kSkinFolderName = "Skins";
 const std::string LoadSave::kSampleFolderName = "Samples";
 const std::string LoadSave::kLfoFolderName = "LFOs";
 
-const std::string LoadSave::kAdditionalWavetableFoldersName = "wavetable_folders";
+const std::string LoadSave::kAdditionalWavetableFoldersName =
+    "wavetable_folders";
 const std::string LoadSave::kAdditionalSampleFoldersName = "sample_folders";
 
-void LoadSave::convertBufferToPcm(json& data, const std::string& field) {
+void LoadSave::convertBufferToPcm(json &data, const std::string &field) {
   if (data.count(field) == 0)
     return;
 
@@ -74,7 +75,7 @@ void LoadSave::convertBufferToPcm(json& data, const std::string& field) {
   data[field] = encoded.toStdString();
 }
 
-void LoadSave::convertPcmToFloatBuffer(json& data, const std::string& field) {
+void LoadSave::convertPcmToFloatBuffer(json &data, const std::string &field) {
   if (data.count(field) == 0)
     return;
 
@@ -91,25 +92,27 @@ void LoadSave::convertPcmToFloatBuffer(json& data, const std::string& field) {
   data[field] = encoded.toStdString();
 }
 
-json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_section) {
+json LoadSave::stateToJson(SynthBase *synth,
+                           const CriticalSection &critical_section) {
   json settings_data;
-  vital::control_map& controls = synth->getControls();
-  for (auto& control : controls)
+  vital::control_map &controls = synth->getControls();
+  for (auto &control : controls)
     settings_data[control.first] = control.second->value();
 
-  vital::Sample* sample = synth->getSample();
+  vital::Sample *sample = synth->getSample();
   if (sample)
     settings_data["sample"] = sample->stateToJson();
 
   json modulations;
-  vital::ModulationConnectionBank& modulation_bank = synth->getModulationBank();
+  vital::ModulationConnectionBank &modulation_bank = synth->getModulationBank();
   for (int i = 0; i < vital::kMaxModulationConnections; ++i) {
-    vital::ModulationConnection* connection = modulation_bank.atIndex(i);
+    vital::ModulationConnection *connection = modulation_bank.atIndex(i);
     json modulation_data;
     modulation_data["source"] = connection->source_name;
     modulation_data["destination"] = connection->destination_name;
 
-    LineGenerator* line_mapping = connection->modulation_processor->lineMapGenerator();
+    LineGenerator *line_mapping =
+        connection->modulation_processor->lineMapGenerator();
     if (!line_mapping->linear())
       modulation_data["line_mapping"] = line_mapping->stateToJson();
 
@@ -121,7 +124,7 @@ json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_sec
   if (synth->getWavetableCreator(0)) {
     json wavetables;
     for (int i = 0; i < vital::kNumOscillators; ++i) {
-      WavetableCreator* wavetable_creator = synth->getWavetableCreator(i);
+      WavetableCreator *wavetable_creator = synth->getWavetableCreator(i);
       wavetables.push_back(wavetable_creator->stateToJson());
     }
 
@@ -130,7 +133,7 @@ json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_sec
 
   json lfos;
   for (int i = 0; i < vital::kNumLfos; ++i) {
-    LineGenerator* lfo_source = synth->getLfoSource(i);
+    LineGenerator *lfo_source = synth->getLfoSource(i);
     lfos.push_back(lfo_source->stateToJson());
   }
 
@@ -150,15 +153,14 @@ json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_sec
   return data;
 }
 
-void LoadSave::loadControls(SynthBase* synth, const json& data) {
+void LoadSave::loadControls(SynthBase *synth, const json &data) {
   vital::control_map controls = synth->getControls();
-  for (auto& control : controls) {
+  for (auto &control : controls) {
     std::string name = control.first;
     if (data.count(name)) {
       vital::mono_float value = data[name];
       control.second->set(value);
-    }
-    else {
+    } else {
       vital::ValueDetails details = vital::Parameters::getDetails(name);
       control.second->set(details.default_value);
     }
@@ -167,21 +169,22 @@ void LoadSave::loadControls(SynthBase* synth, const json& data) {
   synth->modWheelGuiChanged(controls["mod_wheel"]->value());
 }
 
-void LoadSave::loadModulations(SynthBase* synth, const json& modulations) {
+void LoadSave::loadModulations(SynthBase *synth, const json &modulations) {
   synth->clearModulations();
-  vital::ModulationConnectionBank& modulation_bank = synth->getModulationBank();
+  vital::ModulationConnectionBank &modulation_bank = synth->getModulationBank();
   int index = 0;
-  for (const json& modulation : modulations) {
+  for (const json &modulation : modulations) {
     std::string source = modulation["source"];
     std::string destination = modulation["destination"];
-    vital::ModulationConnection* connection = modulation_bank.atIndex(index);
+    vital::ModulationConnection *connection = modulation_bank.atIndex(index);
     index++;
 
     if (synth->getEngine()->getModulationSource(source) == nullptr ||
-        synth->getEngine()->getMonoModulationDestination(destination) == nullptr) {
+        synth->getEngine()->getMonoModulationDestination(destination) ==
+            nullptr) {
       continue;
     }
-    
+
     if (source.length() && destination.length()) {
       connection->source_name = source;
       connection->destination_name = destination;
@@ -189,44 +192,48 @@ void LoadSave::loadModulations(SynthBase* synth, const json& modulations) {
     }
 
     if (modulation.count("line_mapping"))
-      connection->modulation_processor->lineMapGenerator()->jsonToState(modulation["line_mapping"]);
+      connection->modulation_processor->lineMapGenerator()->jsonToState(
+          modulation["line_mapping"]);
     else
       connection->modulation_processor->lineMapGenerator()->initLinear();
   }
 }
 
-void LoadSave::loadSample(SynthBase* synth, const json& json_sample) {
-  vital::Sample* sample = synth->getSample();
+void LoadSave::loadSample(SynthBase *synth, const json &json_sample) {
+  vital::Sample *sample = synth->getSample();
   if (sample)
     sample->jsonToState(json_sample);
 }
 
-void LoadSave::loadWavetables(SynthBase* synth, const json& wavetables) {
+void LoadSave::loadWavetables(SynthBase *synth, const json &wavetables) {
   if (synth->getWavetableCreator(0) == nullptr)
     return;
 
   int i = 0;
-  for (const json& wavetable : wavetables) {
-    WavetableCreator* wavetable_creator = synth->getWavetableCreator(i);
+  for (const json &wavetable : wavetables) {
+    WavetableCreator *wavetable_creator = synth->getWavetableCreator(i);
     wavetable_creator->jsonToState(wavetable);
     wavetable_creator->render();
     i++;
   }
 }
 
-void LoadSave::loadLfos(SynthBase* synth, const json& lfos) {
+void LoadSave::loadLfos(SynthBase *synth, const json &lfos) {
   int i = 0;
-  for (const json& lfo : lfos) {
-    LineGenerator* lfo_source = synth->getLfoSource(i);
+  for (const json &lfo : lfos) {
+    LineGenerator *lfo_source = synth->getLfoSource(i);
     lfo_source->jsonToState(lfo);
     lfo_source->render();
     i++;
   }
 }
 
-void LoadSave::loadSaveState(std::map<std::string, String>& state, json data) {
+void LoadSave::loadSaveState(std::map<std::string, String> &state, json data) {
+
+  vital_log("%s", "Loading preset lol");
   if (data.count("preset_name")) {
     std::string preset_name = data["preset_name"];
+    vital_log("Preset Name: %s", preset_name);
     state["preset_name"] = preset_name;
   }
 
@@ -250,20 +257,20 @@ void LoadSave::loadSaveState(std::map<std::string, String>& state, json data) {
     if (data.count(key)) {
       std::string name = data[key];
       state[key] = name;
-    }
-    else
+    } else
       state[key] = "MACRO " + std::to_string(i + 1);
   }
 }
 
-void LoadSave::initSaveInfo(std::map<std::string, String>& save_info) {
+void LoadSave::initSaveInfo(std::map<std::string, String> &save_info) {
   save_info["preset_name"] = "";
   save_info["author"] = "";
   save_info["comments"] = "";
   save_info["style"] = "";
 
   for (int i = 0; i < vital::kNumMacros; ++i)
-    save_info["macro" + std::to_string(i + 1)] = "MACRO " + std::to_string(i + 1);
+    save_info["macro" + std::to_string(i + 1)] =
+        "MACRO " + std::to_string(i + 1);
 }
 
 json LoadSave::updateFromOldVersion(json state) {
@@ -274,7 +281,8 @@ json LoadSave::updateFromOldVersion(json state) {
 
   std::string version = state["synth_version"];
 
-  if (compareVersionStrings(version, "0.2.0") < 0 || settings.count("sub_octave")) {
+  if (compareVersionStrings(version, "0.2.0") < 0 ||
+      settings.count("sub_octave")) {
     int sub_waveform = settings["sub_waveform"];
     if (sub_waveform == 4)
       sub_waveform = 5;
@@ -326,7 +334,8 @@ json LoadSave::updateFromOldVersion(json state) {
 
       settings[attack_string] = std::pow(settings[attack_string], 1.0f / 1.5f);
       settings[decay_string] = std::pow(settings[decay_string], 1.0f / 1.5f);
-      settings[release_string] = std::pow(settings[release_string], 1.0f / 1.5f);
+      settings[release_string] =
+          std::pow(settings[release_string], 1.0f / 1.5f);
     }
 
     if (settings.count("wave_tables"))
@@ -357,7 +366,8 @@ json LoadSave::updateFromOldVersion(json state) {
       float adjust_power = 3.0f / 4.0f;
       settings[attack_string] = std::pow(settings[attack_string], adjust_power);
       settings[decay_string] = std::pow(settings[decay_string], adjust_power);
-      settings[release_string] = std::pow(settings[release_string], adjust_power);
+      settings[release_string] =
+          std::pow(settings[release_string], adjust_power);
     }
   }
 
@@ -398,7 +408,7 @@ json LoadSave::updateFromOldVersion(json state) {
     settings["reverb_pre_high_cutoff"] = 128.0f;
 
     json new_modulations;
-    for (json& modulation : modulations) {
+    for (json &modulation : modulations) {
       if (modulation["destination"] == "reverb_damping")
         modulation["destination"] = "reverb_high_shelf_gain";
       if (modulation["destination"] == "reverb_feedback")
@@ -431,13 +441,16 @@ json LoadSave::updateFromOldVersion(json state) {
   if (compareVersionStrings(version, "0.3.4") < 0) {
     float float_order = settings["effect_chain_order"];
     int effect_order[vital::constants::kNumEffects];
-    vital::utils::decodeFloatToOrder(effect_order, float_order, vital::constants::kNumEffects - 1);
+    vital::utils::decodeFloatToOrder(effect_order, float_order,
+                                     vital::constants::kNumEffects - 1);
     for (int i = 0; i < vital::constants::kNumEffects - 1; ++i) {
       if (effect_order[i] >= vital::constants::kFilterFx)
         effect_order[i] += 1;
     }
-    effect_order[vital::constants::kNumEffects - 1] = vital::constants::kFilterFx;
-    settings["effect_chain_order"] = vital::utils::encodeOrderToFloat(effect_order, vital::constants::kNumEffects);
+    effect_order[vital::constants::kNumEffects - 1] =
+        vital::constants::kFilterFx;
+    settings["effect_chain_order"] = vital::utils::encodeOrderToFloat(
+        effect_order, vital::constants::kNumEffects);
   }
 
   if (compareVersionStrings(version, "0.3.5") < 0) {
@@ -453,7 +466,8 @@ json LoadSave::updateFromOldVersion(json state) {
     std::string lfo_start = "lfo_";
 
     for (int i = 0; i < vital::kNumLfos; ++i) {
-      std::string sync_type_string = lfo_start + std::to_string(i + 1) + "_sync_type";
+      std::string sync_type_string =
+          lfo_start + std::to_string(i + 1) + "_sync_type";
       if (settings.count(sync_type_string)) {
         float value = settings[sync_type_string];
         if (value >= 2.0f)
@@ -470,7 +484,7 @@ json LoadSave::updateFromOldVersion(json state) {
   if (compareVersionStrings(version, "0.4.1") < 0) {
     bool update = false;
     json new_modulations;
-    for (json& modulation : modulations) {
+    for (json &modulation : modulations) {
       if (modulation["source"] == "perlin") {
         update = true;
         modulation["source"] = "random_1";
@@ -491,12 +505,14 @@ json LoadSave::updateFromOldVersion(json state) {
     float osc_1_distortion_type = settings["osc_1_distortion_type"];
     float osc_1_distortion_amount = settings["osc_1_distortion_amount"];
     if (osc_1_distortion_type == vital::SynthOscillator::kFormant) {
-      settings["osc_1_distortion_amount"] = 0.5f + 0.5f * osc_1_distortion_amount;
+      settings["osc_1_distortion_amount"] =
+          0.5f + 0.5f * osc_1_distortion_amount;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_1_distortion_amount") {
-          std::string amount_string = "modulation_" + std::to_string(index) + "_amount";
+          std::string amount_string =
+              "modulation_" + std::to_string(index) + "_amount";
           float last_amount = settings[amount_string];
           settings[amount_string] = 0.5f * last_amount;
         }
@@ -508,12 +524,14 @@ json LoadSave::updateFromOldVersion(json state) {
     float osc_2_distortion_type = settings["osc_2_distortion_type"];
     float osc_2_distortion_amount = settings["osc_2_distortion_amount"];
     if (osc_2_distortion_type == vital::SynthOscillator::kFormant) {
-      settings["osc_2_distortion_amount"] = 0.5f + 0.5f * osc_2_distortion_amount;
+      settings["osc_2_distortion_amount"] =
+          0.5f + 0.5f * osc_2_distortion_amount;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_2_distortion_amount") {
-          std::string amount_string = "modulation_" + std::to_string(index) + "_amount";
+          std::string amount_string =
+              "modulation_" + std::to_string(index) + "_amount";
           float last_amount = settings[amount_string];
           settings[amount_string] = 0.5f * last_amount;
         }
@@ -527,12 +545,14 @@ json LoadSave::updateFromOldVersion(json state) {
     float osc_1_distortion_type = settings["osc_1_distortion_type"];
     float osc_1_distortion_amount = settings["osc_1_distortion_amount"];
     if (osc_1_distortion_type == vital::SynthOscillator::kSync) {
-      settings["osc_1_distortion_amount"] = 0.5f + 0.5f * osc_1_distortion_amount;
+      settings["osc_1_distortion_amount"] =
+          0.5f + 0.5f * osc_1_distortion_amount;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_1_distortion_amount") {
-          std::string amount_string = "modulation_" + std::to_string(index) + "_amount";
+          std::string amount_string =
+              "modulation_" + std::to_string(index) + "_amount";
           float last_amount = settings[amount_string];
           settings[amount_string] = 0.5f * last_amount;
         }
@@ -544,12 +564,14 @@ json LoadSave::updateFromOldVersion(json state) {
     float osc_2_distortion_type = settings["osc_2_distortion_type"];
     float osc_2_distortion_amount = settings["osc_2_distortion_amount"];
     if (osc_2_distortion_type == vital::SynthOscillator::kSync) {
-      settings["osc_2_distortion_amount"] = 0.5f + 0.5f * osc_2_distortion_amount;
+      settings["osc_2_distortion_amount"] =
+          0.5f + 0.5f * osc_2_distortion_amount;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_2_distortion_amount") {
-          std::string amount_string = "modulation_" + std::to_string(index) + "_amount";
+          std::string amount_string =
+              "modulation_" + std::to_string(index) + "_amount";
           float last_amount = settings[amount_string];
           settings[amount_string] = 0.5f * last_amount;
         }
@@ -572,7 +594,8 @@ json LoadSave::updateFromOldVersion(json state) {
       settings["compressor_enabled_bands"] = 3;
   }
 
-  if (compareVersionStrings(version, "0.4.7") < 0 && settings.count("osc_1_distortion_type")) {
+  if (compareVersionStrings(version, "0.4.7") < 0 &&
+      settings.count("osc_1_distortion_type")) {
     static const int kRemapResolution = 32;
 
     float osc_1_distortion_type = settings["osc_1_distortion_type"];
@@ -590,10 +613,12 @@ json LoadSave::updateFromOldVersion(json state) {
       settings["osc_2_spectral_morph_type"] = vital::SynthOscillator::kLowPass;
 
     json new_modulations;
-    for (json& modulation : modulations) {
-      if (osc_1_distortion_type == 1.0f && modulation["destination"] == "osc_1_distortion_amount")
+    for (json &modulation : modulations) {
+      if (osc_1_distortion_type == 1.0f &&
+          modulation["destination"] == "osc_1_distortion_amount")
         modulation["destination"] = "osc_1_spectral_morph_amount";
-      else if (osc_2_distortion_type == 1.0f && modulation["destination"] == "osc_2_distortion_amount")
+      else if (osc_2_distortion_type == 1.0f &&
+               modulation["destination"] == "osc_2_distortion_amount")
         modulation["destination"] = "osc_2_spectral_morph_amount";
 
       new_modulations.push_back(modulation);
@@ -601,13 +626,14 @@ json LoadSave::updateFromOldVersion(json state) {
 
     osc_1_distortion_type = settings["osc_1_distortion_type"];
     osc_2_distortion_type = settings["osc_2_distortion_type"];
-    if (osc_1_distortion_type == 7 || osc_1_distortion_type == 8 || osc_1_distortion_type == 9) {
+    if (osc_1_distortion_type == 7 || osc_1_distortion_type == 8 ||
+        osc_1_distortion_type == 9) {
       float original_fm_amount = settings["osc_1_distortion_amount"];
       float new_fm_amount = std::pow(original_fm_amount, 1.0f / 2.0f);
       settings["osc_1_distortion_amount"] = new_fm_amount;
 
       int index = 1;
-      for (json& modulation : new_modulations) {
+      for (json &modulation : new_modulations) {
         if (modulation["destination"] == "osc_1_distortion_amount") {
           std::string number = std::to_string(index);
           std::string amount_string = "modulation_" + number + "_amount";
@@ -616,19 +642,24 @@ json LoadSave::updateFromOldVersion(json state) {
             continue;
 
           bool bipolar = settings["modulation_" + number + "_bipolar"] != 0.0f;
-          float min = std::min(original_fm_amount, original_fm_amount + last_amount);
-          float max = std::max(original_fm_amount, original_fm_amount + last_amount);
+          float min =
+              std::min(original_fm_amount, original_fm_amount + last_amount);
+          float max =
+              std::max(original_fm_amount, original_fm_amount + last_amount);
 
           if (bipolar) {
-            min = std::min(original_fm_amount + last_amount * 0.5f, original_fm_amount - last_amount * 0.5f);
-            max = std::max(original_fm_amount + last_amount * 0.5f, original_fm_amount - last_amount * 0.5f);
+            min = std::min(original_fm_amount + last_amount * 0.5f,
+                           original_fm_amount - last_amount * 0.5f);
+            max = std::max(original_fm_amount + last_amount * 0.5f,
+                           original_fm_amount - last_amount * 0.5f);
           }
 
           float min_target = std::pow(min, 1.0f / 2.0f);
           float max_target = std::pow(max, 1.0f / 2.0f);
           float new_amount = max_target - min_target;
           if (bipolar)
-            new_amount = 2.0f * std::max(new_fm_amount - min_target, max_target - new_fm_amount);
+            new_amount = 2.0f * std::max(new_fm_amount - min_target,
+                                         max_target - new_fm_amount);
           settings[amount_string] = new_amount;
 
           LineGenerator scale;
@@ -647,13 +678,14 @@ json LoadSave::updateFromOldVersion(json state) {
       }
     }
 
-    if (osc_2_distortion_type == 7 || osc_2_distortion_type == 8 || osc_2_distortion_type == 9) {
+    if (osc_2_distortion_type == 7 || osc_2_distortion_type == 8 ||
+        osc_2_distortion_type == 9) {
       float original_fm_amount = settings["osc_2_distortion_amount"];
       float new_fm_amount = std::pow(original_fm_amount, 1.0f / 2.0f);
       settings["osc_2_distortion_amount"] = new_fm_amount;
 
       int index = 1;
-      for (json& modulation : new_modulations) {
+      for (json &modulation : new_modulations) {
         if (modulation["destination"] == "osc_2_distortion_amount") {
           std::string number = std::to_string(index);
           std::string amount_string = "modulation_" + number + "_amount";
@@ -662,19 +694,24 @@ json LoadSave::updateFromOldVersion(json state) {
             continue;
 
           bool bipolar = settings["modulation_" + number + "_bipolar"] != 0.0f;
-          float min = std::min(original_fm_amount, original_fm_amount + last_amount);
-          float max = std::max(original_fm_amount, original_fm_amount + last_amount);
+          float min =
+              std::min(original_fm_amount, original_fm_amount + last_amount);
+          float max =
+              std::max(original_fm_amount, original_fm_amount + last_amount);
 
           if (bipolar) {
-            min = std::min(original_fm_amount + last_amount * 0.5f, original_fm_amount - last_amount * 0.5f);
-            max = std::max(original_fm_amount + last_amount * 0.5f, original_fm_amount - last_amount * 0.5f);
+            min = std::min(original_fm_amount + last_amount * 0.5f,
+                           original_fm_amount - last_amount * 0.5f);
+            max = std::max(original_fm_amount + last_amount * 0.5f,
+                           original_fm_amount - last_amount * 0.5f);
           }
 
           float min_target = std::pow(min, 1.0f / 2.0f);
           float max_target = std::pow(max, 1.0f / 2.0f);
           float new_amount = max_target - min_target;
           if (bipolar)
-            new_amount = 2.0f * std::max(new_fm_amount - min_target, max_target - new_fm_amount);
+            new_amount = 2.0f * std::max(new_fm_amount - min_target,
+                                         max_target - new_fm_amount);
           settings[amount_string] = new_amount;
 
           LineGenerator scale;
@@ -708,7 +745,7 @@ json LoadSave::updateFromOldVersion(json state) {
     settings["osc_3_tune"] = settings["sub_tune"];
     settings["osc_3_phase"] = 0.25f;
     settings["osc_3_random_phase"] = 0.0f;
-    
+
     float sub_waveform = settings["sub_waveform"];
     settings["osc_3_wave_frame"] = sub_waveform * 257.0f / 6.0f;
 
@@ -772,7 +809,7 @@ json LoadSave::updateFromOldVersion(json state) {
     settings["wavetables"] = new_wavetables;
 
     json new_modulations;
-    for (json& modulation : modulations) {
+    for (json &modulation : modulations) {
       if (modulation["destination"] == "sub_transpose")
         modulation["destination"] = "osc_3_transpose";
       else if (modulation["destination"] == "sub_tune")
@@ -812,7 +849,8 @@ json LoadSave::updateFromOldVersion(json state) {
 
     std::string random_start = "random_";
     for (int i = 0; i < vital::kNumRandomLfos; ++i) {
-      std::string tempo_string = random_start + std::to_string(i + 1) + "_tempo";
+      std::string tempo_string =
+          random_start + std::to_string(i + 1) + "_tempo";
       if (settings.count(tempo_string)) {
         float tempo = settings[tempo_string];
         settings[tempo_string] = tempo + 1.0f;
@@ -856,7 +894,7 @@ json LoadSave::updateFromOldVersion(json state) {
     settings["chorus_spread"] = chorus_damping;
 
     json new_modulations;
-    for (json& modulation : modulations) {
+    for (json &modulation : modulations) {
       if (modulation["destination"] == "chorus_damping")
         modulation["destination"] = "chorus_spread";
 
@@ -875,11 +913,13 @@ json LoadSave::updateFromOldVersion(json state) {
       osc_2_spectral_morph_type = settings["osc_2_spectral_morph_type"];
 
     if (osc_1_spectral_morph_type == 9.0f) {
-      float osc_1_spectral_morph_amount = settings["osc_1_spectral_morph_amount"];
-      settings["osc_1_spectral_morph_amount"] = -0.5f * osc_1_spectral_morph_amount + 0.5f;
+      float osc_1_spectral_morph_amount =
+          settings["osc_1_spectral_morph_amount"];
+      settings["osc_1_spectral_morph_amount"] =
+          -0.5f * osc_1_spectral_morph_amount + 0.5f;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_1_spectral_morph_amount") {
           std::string name = "modulation_" + std::to_string(index) + "_amount";
           float modulation_amount = settings[name];
@@ -890,11 +930,13 @@ json LoadSave::updateFromOldVersion(json state) {
       }
     }
     if (osc_2_spectral_morph_type == 9.0f) {
-      float osc_2_spectral_morph_amount = settings["osc_2_spectral_morph_amount"];
-      settings["osc_2_spectral_morph_amount"] = -0.5f * osc_2_spectral_morph_amount + 0.5f;
+      float osc_2_spectral_morph_amount =
+          settings["osc_2_spectral_morph_amount"];
+      settings["osc_2_spectral_morph_amount"] =
+          -0.5f * osc_2_spectral_morph_amount + 0.5f;
 
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "osc_2_spectral_morph_amount") {
           std::string name = "modulation_" + std::to_string(index) + "_amount";
           float modulation_amount = settings[name];
@@ -917,7 +959,7 @@ json LoadSave::updateFromOldVersion(json state) {
     }
 
     int index = 1;
-    for (json& modulation : modulations) {
+    for (json &modulation : modulations) {
       if (modulation["destination"] == "flanger_center") {
         std::string name = "modulation_" + std::to_string(index) + "_amount";
         float modulation_amount = settings[name];
@@ -971,7 +1013,7 @@ json LoadSave::updateFromOldVersion(json state) {
       if (osc_2_spectral_morph_type == 10.0f)
         settings["osc_2_spectral_morph_type"] = 7.0f;
     }
-    
+
     if (settings.count("osc_3_spectral_morph_type")) {
       float osc_3_spectral_morph_type = settings["osc_3_spectral_morph_type"];
       if (osc_3_spectral_morph_type == 10.0f)
@@ -992,7 +1034,7 @@ json LoadSave::updateFromOldVersion(json state) {
       settings["filter_1_blend"] = 0.0f;
       settings["filter_1_style"] = 0.0f;
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "filter_1_blend") {
           std::string name = "modulation_" + std::to_string(index) + "_amount";
           settings[name] = 0.0f;
@@ -1007,7 +1049,7 @@ json LoadSave::updateFromOldVersion(json state) {
       settings["filter_2_blend"] = 0.0f;
       settings["filter_2_style"] = 0.0f;
       int index = 1;
-      for (json& modulation : modulations) {
+      for (json &modulation : modulations) {
         if (modulation["destination"] == "filter_2_blend") {
           std::string name = "modulation_" + std::to_string(index) + "_amount";
           settings[name] = 0.0f;
@@ -1024,17 +1066,21 @@ json LoadSave::updateFromOldVersion(json state) {
   return state;
 }
 
-bool LoadSave::jsonToState(SynthBase* synth, std::map<std::string, String>& save_info, json data) {
+bool LoadSave::jsonToState(SynthBase *synth,
+                           std::map<std::string, String> &save_info,
+                           json data) {
   std::string version = data["synth_version"];
-  
-  int compare_feature_versions = compareFeatureVersionStrings(version, ProjectInfo::versionString);
+
+  int compare_feature_versions =
+      compareFeatureVersionStrings(version, ProjectInfo::versionString);
   if (compare_feature_versions > 0)
     return false;
-  
-  int compare_versions = compareVersionStrings(version, ProjectInfo::versionString);
+
+  int compare_versions =
+      compareVersionStrings(version, ProjectInfo::versionString);
   if (compare_versions < 0 || data["settings"].count("sub_octave"))
     data = updateFromOldVersion(data);
-  
+
   json settings = data["settings"];
   json modulations = settings["modulations"];
   json sample = settings["sample"];
@@ -1048,11 +1094,11 @@ bool LoadSave::jsonToState(SynthBase* synth, std::map<std::string, String>& save
   loadLfos(synth, lfos);
   loadSaveState(save_info, data);
   synth->checkOversampling();
-  
+
   return true;
 }
 
-String LoadSave::getAuthorFromFile(const File& file) {
+String LoadSave::getAuthorFromFile(const File &file) {
   static constexpr int kMaxCharacters = 40;
   static constexpr int kMinSize = 60;
   FileInputStream file_stream(file);
@@ -1068,12 +1114,13 @@ String LoadSave::getAuthorFromFile(const File& file) {
   char end_quote = file_stream.readByte();
   char colon = file_stream.readByte();
   char begin_quote = file_stream.readByte();
-  if (author_memory_block.toString() != "author" || end_quote != '"' || colon != ':' || begin_quote != '"') {
+  if (author_memory_block.toString() != "author" || end_quote != '"' ||
+      colon != ':' || begin_quote != '"') {
     try {
-      json parsed_json_state = json::parse(file.loadFileAsString().toStdString(), nullptr, false);
+      json parsed_json_state =
+          json::parse(file.loadFileAsString().toStdString(), nullptr, false);
       return getAuthor(parsed_json_state);
-    }
-    catch (const json::exception& e) {
+    } catch (const json::exception &e) {
       return "";
     }
   }
@@ -1091,7 +1138,7 @@ String LoadSave::getAuthorFromFile(const File& file) {
   return tokens[0];
 }
 
-String LoadSave::getStyleFromFile(const File& file) {
+String LoadSave::getStyleFromFile(const File &file) {
   static constexpr int kMinSize = 5000;
   FileInputStream file_stream(file);
 
@@ -1134,7 +1181,8 @@ File LoadSave::getConfigFile() {
   config_options.filenameSuffix = "config";
 
 #ifdef LINUX
-  config_options.folderName = "." + String(ProjectInfo::projectName).toLowerCase();
+  config_options.folderName =
+      "." + String(ProjectInfo::projectName).toLowerCase();
 #else
   config_options.folderName = String(ProjectInfo::projectName).toLowerCase();
 #endif
@@ -1156,7 +1204,7 @@ void LoadSave::writeCrashLog(String crash_log) {
 void LoadSave::writeErrorLog(String error_log) {
   File data_dir = getDataDirectory();
   if (!data_dir.exists() || !data_dir.isDirectory())
-    return; 
+    return;
 
   File file = getDataDirectory().getChildFile("errors.txt");
   file.appendText(error_log + "\n");
@@ -1170,7 +1218,8 @@ File LoadSave::getFavoritesFile() {
   config_options.filenameSuffix = "favorites";
 
 #ifdef LINUX
-  config_options.folderName = "." + String(ProjectInfo::projectName).toLowerCase();
+  config_options.folderName =
+      "." + String(ProjectInfo::projectName).toLowerCase();
 #else
   config_options.folderName = String(ProjectInfo::projectName).toLowerCase();
 #endif
@@ -1189,7 +1238,8 @@ File LoadSave::getDefaultSkin() {
   config_options.filenameSuffix = "skin";
 
 #ifdef LINUX
-  config_options.folderName = "." + String(ProjectInfo::projectName).toLowerCase();
+  config_options.folderName =
+      "." + String(ProjectInfo::projectName).toLowerCase();
 #else
   config_options.folderName = String(ProjectInfo::projectName).toLowerCase();
 #endif
@@ -1206,12 +1256,12 @@ json LoadSave::getConfigJson() {
     return json();
 
   try {
-    json parsed = json::parse(config_file.loadFileAsString().toStdString(), nullptr, false);
+    json parsed = json::parse(config_file.loadFileAsString().toStdString(),
+                              nullptr, false);
     if (parsed.is_discarded())
       return json();
     return parsed;
-  }
-  catch (const json::exception& e) {
+  } catch (const json::exception &e) {
     return json();
   }
 }
@@ -1222,23 +1272,23 @@ json LoadSave::getFavoritesJson() {
     return json();
 
   try {
-    json parsed = json::parse(favorites_file.loadFileAsString().toStdString(), nullptr, false);
+    json parsed = json::parse(favorites_file.loadFileAsString().toStdString(),
+                              nullptr, false);
     if (parsed.is_discarded())
       return json();
     return parsed;
-  }
-  catch (const json::exception& e) {
+  } catch (const json::exception &e) {
     return json();
   }
 }
 
-void LoadSave::addFavorite(const File& new_favorite) {
+void LoadSave::addFavorite(const File &new_favorite) {
   json favorites = getFavoritesJson();
   favorites[new_favorite.getFullPathName().toStdString()] = 1;
   saveJsonToFavorites(favorites);
 }
 
-void LoadSave::removeFavorite(const File& old_favorite) {
+void LoadSave::removeFavorite(const File &old_favorite) {
   json favorites = getFavoritesJson();
   std::string path = old_favorite.getFullPathName().toStdString();
 
@@ -1250,9 +1300,9 @@ void LoadSave::removeFavorite(const File& old_favorite) {
 
 std::set<std::string> LoadSave::getFavorites() {
   json favorites_json = getFavoritesJson();
-  
+
   std::set<std::string> favorites;
-  for (auto& pair : favorites_json.items())
+  for (auto &pair : favorites_json.items())
     favorites.insert(pair.key());
 
   return favorites;
@@ -1301,7 +1351,7 @@ void LoadSave::saveContentVersion(std::string version) {
   saveJsonToConfig(data);
 }
 
-void LoadSave::saveLoadedSkin(const std::string& name) {
+void LoadSave::saveLoadedSkin(const std::string &name) {
   json data = getConfigJson();
   data["loaded_skin"] = name;
   saveJsonToConfig(data);
@@ -1325,7 +1375,7 @@ void LoadSave::saveWindowSize(float window_size) {
   saveJsonToConfig(data);
 }
 
-void LoadSave::saveLayoutConfig(vital::StringLayout* layout) {
+void LoadSave::saveLayoutConfig(vital::StringLayout *layout) {
   std::wstring chromatic_layout;
   wchar_t up_key;
   wchar_t down_key;
@@ -1334,10 +1384,10 @@ void LoadSave::saveLayoutConfig(vital::StringLayout* layout) {
     chromatic_layout = layout->getLayout();
     up_key = layout->getUpKey();
     down_key = layout->getDownKey();
-  }
-  else {
+  } else {
     chromatic_layout = getComputerKeyboardLayout();
-    std::pair<wchar_t, wchar_t> octave_controls = getComputerKeyboardOctaveControls();
+    std::pair<wchar_t, wchar_t> octave_controls =
+        getComputerKeyboardOctaveControls();
     down_key = octave_controls.first;
     up_key = octave_controls.second;
   }
@@ -1353,13 +1403,14 @@ void LoadSave::saveLayoutConfig(vital::StringLayout* layout) {
   saveJsonToConfig(data);
 }
 
-void LoadSave::loadConfig(vital::StringLayout* layout) {
+void LoadSave::loadConfig(vital::StringLayout *layout) {
   json data = getConfigJson();
 
   // Computer Keyboard Layout
   if (layout) {
     layout->setLayout(getComputerKeyboardLayout());
-    std::pair<wchar_t, wchar_t> octave_controls = getComputerKeyboardOctaveControls();
+    std::pair<wchar_t, wchar_t> octave_controls =
+        getComputerKeyboardOctaveControls();
     layout->setDownKey(octave_controls.first);
     layout->setUpKey(octave_controls.second);
   }
@@ -1395,12 +1446,12 @@ json LoadSave::getAvailablePacks() {
     return json();
 
   try {
-    json parsed = json::parse(packs_file.loadFileAsString().toStdString(), nullptr, false);
+    json parsed = json::parse(packs_file.loadFileAsString().toStdString(),
+                              nullptr, false);
     if (parsed.is_discarded())
       return json();
     return parsed;
-  }
-  catch (const json::exception& e) {
+  } catch (const json::exception &e) {
     return json();
   }
 }
@@ -1424,17 +1475,17 @@ json LoadSave::getInstalledPacks() {
     return json();
 
   try {
-    json parsed = json::parse(packs_file.loadFileAsString().toStdString(), nullptr, false);
+    json parsed = json::parse(packs_file.loadFileAsString().toStdString(),
+                              nullptr, false);
     if (parsed.is_discarded())
       return json();
     return parsed;
-  }
-  catch (const json::exception& e) {
+  } catch (const json::exception &e) {
     return json();
   }
 }
 
-void LoadSave::saveInstalledPacks(const json& packs) {
+void LoadSave::saveInstalledPacks(const json &packs) {
   File packs_file = getInstalledPacksFile();
 
   if (!packs_file.exists())
@@ -1448,24 +1499,23 @@ void LoadSave::markPackInstalled(int id) {
   saveInstalledPacks(packs);
 }
 
-void LoadSave::markPackInstalled(const std::string& name) {
+void LoadSave::markPackInstalled(const std::string &name) {
   json packs = getInstalledPacks();
-  std::string cleaned = String(name).removeCharacters(" ._").toLowerCase().toStdString();
+  std::string cleaned =
+      String(name).removeCharacters(" ._").toLowerCase().toStdString();
 
   packs[cleaned] = 1;
   saveInstalledPacks(packs);
 }
 
-void LoadSave::saveDataDirectory(const File& data_directory) {
+void LoadSave::saveDataDirectory(const File &data_directory) {
   json data = getConfigJson();
   std::string path = data_directory.getFullPathName().toStdString();
   data["data_directory"] = path;
   saveJsonToConfig(data);
 }
 
-bool LoadSave::isInstalled() {
-  return getDataDirectory().exists();
-}
+bool LoadSave::isInstalled() { return getDataDirectory().exists(); }
 
 bool LoadSave::wasUpgraded() {
   json data = getConfigJson();
@@ -1477,9 +1527,7 @@ bool LoadSave::wasUpgraded() {
   return compareVersionStrings(version, ProjectInfo::versionString) < 0;
 }
 
-bool LoadSave::isExpired() {
-  return getDaysToExpire() < 0;
-}
+bool LoadSave::isExpired() { return getDaysToExpire() < 0; }
 
 bool LoadSave::doesExpire() {
 #ifdef EXPIRE_DAYS
@@ -1540,11 +1588,13 @@ int LoadSave::getOversamplingAmount() {
 
 float LoadSave::loadWindowSize() {
   static constexpr float kMinWindowSize = 0.25f;
-  
+
   json data = getConfigJson();
 
-  if (!data.count("window_size"))
+  if (!data.count("window_size")) {
+    vital_log("%s", data.dump());
     return 1.0f;
+  }
 
   return std::max<float>(kMinWindowSize, data["window_size"]);
 }
@@ -1602,7 +1652,8 @@ std::string LoadSave::getAuthor() {
 }
 
 std::pair<wchar_t, wchar_t> LoadSave::getComputerKeyboardOctaveControls() {
-  std::pair<wchar_t, wchar_t> octave_controls(vital::kDefaultKeyboardOctaveDown, vital::kDefaultKeyboardOctaveUp);
+  std::pair<wchar_t, wchar_t> octave_controls(vital::kDefaultKeyboardOctaveDown,
+                                              vital::kDefaultKeyboardOctaveUp);
   json data = getConfigJson();
 
   if (data.count("keyboard_layout")) {
@@ -1616,23 +1667,25 @@ std::pair<wchar_t, wchar_t> LoadSave::getComputerKeyboardOctaveControls() {
   return octave_controls;
 }
 
-void LoadSave::saveAdditionalFolders(const std::string& name, std::vector<std::string> folders) {
+void LoadSave::saveAdditionalFolders(const std::string &name,
+                                     std::vector<std::string> folders) {
   json data = getConfigJson();
   json wavetable_folders;
-  for (std::string& folder : folders)
+  for (std::string &folder : folders)
     wavetable_folders.push_back(folder);
   data[name] = wavetable_folders;
 
   saveJsonToConfig(data);
 }
 
-std::vector<std::string> LoadSave::getAdditionalFolders(const std::string& name) {
+std::vector<std::string>
+LoadSave::getAdditionalFolders(const std::string &name) {
   json data = getConfigJson();
   std::vector<std::string> folders;
 
   if (data.count(name)) {
     json folder_list = data[name];
-    for (json& folder : folder_list)
+    for (json &folder : folder_list)
       folders.push_back(folder);
   }
 
@@ -1650,14 +1703,16 @@ File LoadSave::getDataDirectory() {
 
 #ifdef LINUX
   File directory = File(kLinuxUserDataDirectory);
-  String xdg_data_home = SystemStats::getEnvironmentVariable ("XDG_DATA_HOME", {});
+  String xdg_data_home =
+      SystemStats::getEnvironmentVariable("XDG_DATA_HOME", {});
 
   if (!xdg_data_home.trim().isEmpty())
     directory = File(xdg_data_home).getChildFile("Revitalium");
 
 #elif defined(__APPLE__)
   File home_directory = File::getSpecialLocation(File::userHomeDirectory);
-  File directory = home_directory.getChildFile("Music").getChildFile("Revitalium");
+  File directory =
+      home_directory.getChildFile("Music").getChildFile("Revitalium");
 #else
   File documents_dir = File::getSpecialLocation(File::userDocumentsDirectory);
   File directory = documents_dir.getChildFile("Revitalium");
@@ -1666,7 +1721,7 @@ File LoadSave::getDataDirectory() {
   return directory;
 }
 
-std::vector<File> LoadSave::getDirectories(const String& folder_name) {
+std::vector<File> LoadSave::getDirectories(const String &folder_name) {
   File data_dir = getDataDirectory();
   std::vector<File> directories;
 
@@ -1676,7 +1731,7 @@ std::vector<File> LoadSave::getDirectories(const String& folder_name) {
   Array<File> sub_folders;
   sub_folders.add(data_dir);
   data_dir.findChildFiles(sub_folders, File::findDirectories, false);
-  for (const File& sub_folder : sub_folders) {
+  for (const File &sub_folder : sub_folders) {
     File directory = sub_folder.getChildFile(folder_name);
     if (directory.exists() && directory.isDirectory())
       directories.push_back(directory);
@@ -1747,64 +1802,67 @@ File LoadSave::getUserLfoDirectory() {
   return directory;
 }
 
-void LoadSave::getAllFilesOfTypeInDirectories(Array<File>& files, const String& extensions,
-                                              const std::vector<File>& directories) {
+void LoadSave::getAllFilesOfTypeInDirectories(
+    Array<File> &files, const String &extensions,
+    const std::vector<File> &directories) {
   files.clear();
-  for (const File& directory : directories) {
+  for (const File &directory : directories) {
     if (directory.exists() && directory.isDirectory())
       directory.findChildFiles(files, File::findFiles, true, extensions);
   }
 }
 
-void LoadSave::getAllPresets(Array<File>& presets) {
-  getAllFilesOfTypeInDirectories(presets, String("*.") + vital::kPresetExtension, getPresetDirectories());
+void LoadSave::getAllPresets(Array<File> &presets) {
+  getAllFilesOfTypeInDirectories(
+      presets, String("*.") + vital::kPresetExtension, getPresetDirectories());
 }
 
-void LoadSave::getAllWavetables(Array<File>& wavetables) {
-  getAllFilesOfTypeInDirectories(wavetables, vital::kWavetableExtensionsList, getWavetableDirectories());
+void LoadSave::getAllWavetables(Array<File> &wavetables) {
+  getAllFilesOfTypeInDirectories(wavetables, vital::kWavetableExtensionsList,
+                                 getWavetableDirectories());
 }
 
-void LoadSave::getAllSkins(Array<File>& skins) {
-  getAllFilesOfTypeInDirectories(skins, String("*.") + vital::kSkinExtension, getSkinDirectories());
+void LoadSave::getAllSkins(Array<File> &skins) {
+  getAllFilesOfTypeInDirectories(skins, String("*.") + vital::kSkinExtension,
+                                 getSkinDirectories());
 }
 
-void LoadSave::getAllLfos(Array<File>& lfos) {
-  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension, getLfoDirectories());
+void LoadSave::getAllLfos(Array<File> &lfos) {
+  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension,
+                                 getLfoDirectories());
 }
 
-void LoadSave::getAllSamples(Array<File>& samples) {
+void LoadSave::getAllSamples(Array<File> &samples) {
   getAllFilesOfTypeInDirectories(samples, "*.wav", getSampleDirectories());
 }
 
-void LoadSave::getAllUserPresets(Array<File>& presets) {
+void LoadSave::getAllUserPresets(Array<File> &presets) {
   std::vector<File> directories = {
-    getDataDirectory().getChildFile(kPresetFolderName),
-    getUserPresetDirectory()
-  };
-  getAllFilesOfTypeInDirectories(presets, String("*.") + vital::kPresetExtension, directories);
+      getDataDirectory().getChildFile(kPresetFolderName),
+      getUserPresetDirectory()};
+  getAllFilesOfTypeInDirectories(
+      presets, String("*.") + vital::kPresetExtension, directories);
 }
 
-void LoadSave::getAllUserWavetables(Array<File>& wavetables) {
+void LoadSave::getAllUserWavetables(Array<File> &wavetables) {
   std::vector<File> directories = {
-    getDataDirectory().getChildFile(kWavetableFolderName),
-    getUserWavetableDirectory()
-  }; 
-  getAllFilesOfTypeInDirectories(wavetables, vital::kWavetableExtensionsList, directories);
+      getDataDirectory().getChildFile(kWavetableFolderName),
+      getUserWavetableDirectory()};
+  getAllFilesOfTypeInDirectories(wavetables, vital::kWavetableExtensionsList,
+                                 directories);
 }
 
-void LoadSave::getAllUserLfos(Array<File>& lfos) {
+void LoadSave::getAllUserLfos(Array<File> &lfos) {
   std::vector<File> directories = {
-    getDataDirectory().getChildFile(kLfoFolderName),
-    getUserLfoDirectory()
-  };
-  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension, directories);
+      getDataDirectory().getChildFile(kLfoFolderName), getUserLfoDirectory()};
+  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension,
+                                 directories);
 }
 
-void LoadSave::getAllUserSamples(Array<File>& samples) {
+void LoadSave::getAllUserSamples(Array<File> &samples) {
   std::vector<File> directories = {
-    getDataDirectory().getChildFile(kSampleFolderName),
-    getUserSampleDirectory()
-  }; 
+      getDataDirectory().getChildFile(kSampleFolderName),
+      getUserSampleDirectory()};
   getAllFilesOfTypeInDirectories(samples, "*.wav", directories);
 }
 
@@ -1842,13 +1900,16 @@ int LoadSave::compareVersionStrings(String a, String b) {
                                b.fromFirstOccurrenceOf(".", false, true));
 }
 
-File LoadSave::getShiftedFile(const String directory_name, const String& extensions,
-                              const std::string& additional_folders_name, const File& current_file, int shift) {
+File LoadSave::getShiftedFile(const String directory_name,
+                              const String &extensions,
+                              const std::string &additional_folders_name,
+                              const File &current_file, int shift) {
   FileSorterAscending file_sorter;
 
   std::vector<File> directories = getDirectories(directory_name);
-  std::vector<std::string> additional = getAdditionalFolders(additional_folders_name);
-  for (const std::string& path : additional)
+  std::vector<std::string> additional =
+      getAdditionalFolders(additional_folders_name);
+  for (const std::string &path : additional)
     directories.push_back(File(path));
 
   Array<File> all_files;

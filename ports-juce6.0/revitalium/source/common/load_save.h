@@ -17,6 +17,7 @@
 #pragma once
 
 #include "JuceHeader.h"
+#include "logging.h"
 #include "json/json.h"
 
 #include <map>

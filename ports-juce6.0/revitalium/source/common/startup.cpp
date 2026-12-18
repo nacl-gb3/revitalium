@@ -15,11 +15,11 @@
  */
 
 #include "startup.h"
-#include "load_save.h"
 #include "JuceHeader.h"
+#include "load_save.h"
 #include "synth_base.h"
 
-void Startup::doStartupChecks(vital::StringLayout* layout) {
+void Startup::doStartupChecks(vital::StringLayout *layout) {
   if (!LoadSave::isInstalled())
     return;
 
@@ -30,9 +30,9 @@ void Startup::doStartupChecks(vital::StringLayout* layout) {
 }
 
 bool Startup::isComputerCompatible() {
-  #if defined(__ARM_NEON__)
+#if defined(__ARM_NEON__)
   return true;
-  #else
+#else
   return SystemStats::hasSSE2() || SystemStats::hasAVX2();
-  #endif
+#endif
 }

@@ -35,7 +35,7 @@ juce60_devices_srcs = [
 ]
 
 juce60_extra_cpp_args = [
-    '-std=gnu++14',
+    '-std=gnu++17',
     '-Wno-free-nonheap-object',
     '-Wno-non-virtual-dtor',
 ]

@@ -136,7 +136,7 @@ build_flags = [
 ]
 
 build_flags_cpp = [
-    '-std=gnu++11',
+    '-std=gnu++17',
 ]
 
 if not os_darwin
