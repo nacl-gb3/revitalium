@@ -42,13 +42,13 @@ SynthEditor::SynthEditor(SynthPlugin& synth) :
 
   addAndMakeVisible(gui_.get());
   float window_size = LoadSave::loadWindowSize();
-  vital_log("Window size: %f", window_size);
+  // vital_log("Window size: %f", window_size);
   window_size = std::min(window_size, total_bounds.getWidth() / (1.0f * vital::kDefaultWindowWidth));
   window_size = std::min(window_size, total_bounds.getHeight() / (1.0f * vital::kDefaultWindowHeight));
-  vital_log("Min window size: %f", window_size);
+  // vital_log("Min window size: %f", window_size);
   int width = std::round(window_size * vital::kDefaultWindowWidth);
   int height = std::round(window_size * vital::kDefaultWindowHeight);
-  vital_log("Window width: %d, Window height: %d", width, height);
+  // vital_log("Window width: %d, Window height: %d", width, height);
   setResizable(true, true);
   setSize(width, height);
 }

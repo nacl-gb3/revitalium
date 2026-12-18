@@ -230,10 +230,10 @@ void LoadSave::loadLfos(SynthBase *synth, const json &lfos) {
 
 void LoadSave::loadSaveState(std::map<std::string, String> &state, json data) {
 
-  vital_log("%s", "Loading preset lol");
+  // vital_log("%s", "Loading preset lol");
   if (data.count("preset_name")) {
     std::string preset_name = data["preset_name"];
-    vital_log("Preset Name: %s", preset_name);
+    // vital_log("Preset Name: %s", preset_name);
     state["preset_name"] = preset_name;
   }
 
